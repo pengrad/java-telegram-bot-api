@@ -82,6 +82,104 @@ class BotUtilsTest {
     }
 
     @Test
+    fun bytesFromInputStreamExactAndChunkedContentLength() {
+        val src = byteArrayOf(1, 2, 3, 4, 5)
+        val chunkedStream = object : java.io.FilterInputStream(ByteArrayInputStream(src)) {
+            override fun read(b: ByteArray, off: Int, len: Int): Int =
+                super.read(b, off, minOf(len, 2))
+        }
+
+        val actual = BotUtils.getBytesFromInputStream(chunkedStream, src.size.toLong())
+        Assert.assertArrayEquals(src, actual)
+    }
+
+    @Test
+    fun bytesFromInputStreamZeroAndUnknownLength() {
+        val src = byteArrayOf(1, 2, 3, 4, 5)
+
+        Assert.assertArrayEquals(
+            byteArrayOf(),
+            BotUtils.getBytesFromInputStream(ByteArrayInputStream(byteArrayOf()), 0L)
+        )
+        Assert.assertArrayEquals(
+            src,
+            BotUtils.getBytesFromInputStream(ByteArrayInputStream(src), -1L)
+        )
+    }
+
+    @Test
+    fun bytesFromInputStreamZeroHintStillReadsStream() {
+        val src = byteArrayOf(1, 2, 3, 4, 5)
+        val actual = BotUtils.getBytesFromInputStream(ByteArrayInputStream(src), 0L)
+        Assert.assertArrayEquals(src, actual)
+    }
+
+    @Test
+    fun bytesFromInputStreamEarlyEof() {
+        val src = byteArrayOf(1, 2, 3, 4, 5)
+        val actual = BotUtils.getBytesFromInputStream(ByteArrayInputStream(src), 10L)
+        Assert.assertArrayEquals(src, actual)
+    }
+
+    @Test
+    fun bytesFromInputStreamLongerThanContentLength() {
+        val src = byteArrayOf(1, 2, 3, 4, 5)
+        val actual = BotUtils.getBytesFromInputStream(ByteArrayInputStream(src), 2L)
+        Assert.assertArrayEquals(src, actual)
+    }
+
+    private fun recordingStream(src: ByteArray): Pair<ByteArrayInputStream, () -> Int> {
+        var maxRequested = 0
+        val stream = object : ByteArrayInputStream(src) {
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (len > maxRequested) maxRequested = len
+                return super.read(b, off, len)
+            }
+        }
+        return stream to { maxRequested }
+    }
+
+    @Test
+    fun bytesFromInputStreamLargeHintDoesNotAllocateUpfront() {
+        val src = byteArrayOf(1, 2, 3, 4, 5)
+        val (stream, maxRequested) = recordingStream(src)
+
+        val actual = BotUtils.getBytesFromInputStream(stream, 64L * 1024 * 1024)
+
+        Assert.assertArrayEquals(src, actual)
+        Assert.assertTrue("requested ${maxRequested()} bytes at once", maxRequested() <= 64 * 1024)
+    }
+
+    @Test
+    fun bytesFromInputStreamProbesBeforeExactAllocation() {
+        val src = byteArrayOf(1, 2, 3, 4, 5)
+        val (stream, maxRequested) = recordingStream(src)
+
+        val actual = BotUtils.getBytesFromInputStream(stream, 2L * 1024 * 1024)
+
+        Assert.assertArrayEquals(src, actual)
+        Assert.assertTrue("requested ${maxRequested()} bytes at once", maxRequested() <= 64 * 1024)
+    }
+
+    @Test
+    fun bytesFromInputStreamKnownLengthUsesFullBuffer() {
+        val size = 2 * 1024 * 1024
+        val src = ByteArray(size) { (it % 251).toByte() }
+        val (stream, maxRequested) = recordingStream(src)
+
+        val actual = BotUtils.getBytesFromInputStream(stream, size.toLong())
+
+        Assert.assertArrayEquals(src, actual)
+        Assert.assertTrue("requested ${maxRequested()} bytes at once", maxRequested() > 1024 * 1024)
+    }
+
+    @Test(expected = IOException::class)
+    fun bytesFromInputStreamTooLarge() {
+        val empty = ByteArrayInputStream(byteArrayOf())
+        BotUtils.getBytesFromInputStream(empty, Int.MAX_VALUE.toLong() + 1L)
+    }
+
+    @Test
     fun parseNull() {
         Assert.assertNull(BotUtils.fromJson(null, SendResponse::class.java))
         Assert.assertNull(BotUtils.fromJson("", SendResponse::class.java))
