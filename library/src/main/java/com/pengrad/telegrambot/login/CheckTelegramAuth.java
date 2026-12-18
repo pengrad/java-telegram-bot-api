@@ -69,7 +69,7 @@ public class CheckTelegramAuth {
     }
 
     private static String hex(byte[] str) {
-        return String.format("%040x", new BigInteger(1, str));
+        return String.format("%064x", new BigInteger(1, str));
     }
 
 }
