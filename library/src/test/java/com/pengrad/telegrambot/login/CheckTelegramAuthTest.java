@@ -22,4 +22,12 @@ public class CheckTelegramAuthTest {
         assertEquals(new Date(1560837746000L), checkTelegramAuth.authDate());
     }
 
+    @Test
+    public void loginWithHashStartingWithZero() throws Exception {
+        String botToken = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11-5";
+        String data = "google.com/?auth_date=1700000000&first_name=Test&id=123456789&hash=00ec118b7bd032ebb375b6a23f5065a96196dd56b10eca5a4e42440e29a1b86b";
+        CheckTelegramAuth checkTelegramAuth = CheckTelegramAuth.fromUrl(botToken, data);
+        assertTrue(checkTelegramAuth.isFromTelegram());
+    }
+
 }
