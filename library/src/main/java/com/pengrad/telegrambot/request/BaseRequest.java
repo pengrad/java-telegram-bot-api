@@ -26,13 +26,19 @@ abstract public class BaseRequest<T extends BaseRequest<T, R>, R extends BaseRes
 
     @NotNull
     protected T add(String name, Object val) {
-        parameters.put(name, val);
+        if (val == null) {
+            parameters.remove(name);
+        } else {
+            parameters.put(name, val);
+        }
         return thisAsT;
     }
 
     @NotNull
     protected T addAll(Map<String, Object> values) {
-        parameters.putAll(values);
+        for (Map.Entry<String, Object> entry : values.entrySet()) {
+            add(entry.getKey(), entry.getValue());
+        }
         return thisAsT;
     }
 
