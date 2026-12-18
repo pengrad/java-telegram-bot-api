@@ -351,6 +351,31 @@ To get downloading link as `https://api.telegram.org/file/<BOT_TOKEN>/<FILE_PATH
 String fullPath = bot.getFullFilePath(file);  // com.pengrad.telegrambot.model.File
 ```
 
+To download the file content:
+```java
+// Small files: the whole content as byte[]
+byte[] content = bot.getFileContent(file);
+
+// Large files: stream it without keeping the whole file in memory
+try (InputStream in = bot.getFileStream(file)) {
+    Files.copy(in, Paths.get("downloaded-file.bin"),
+               StandardCopyOption.REPLACE_EXISTING);
+}
+
+// Or write directly to an OutputStream / Path
+try (OutputStream out = new FileOutputStream("downloaded-file.bin")) {
+    bot.getFileContent(file, out);
+}
+bot.getFileContent(file, Paths.get("downloaded-file.bin"));
+```
+
+`getFileContent(File)` keeps the whole file in memory, so prefer
+`getFileStream(File)` or `getFileContent(File, OutputStream)` for large files.
+The stream returned by `getFileStream` must be closed by the caller. The
+`OutputStream`/`Path` overloads return the number of bytes written. File
+downloads use the `OkHttpClient` configured on the bot, so proxy, TLS,
+timeouts and interceptors apply.
+
 #### Other requests
 
 All requests return BaseResponse if not mention here
