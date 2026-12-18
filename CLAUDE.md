@@ -30,6 +30,9 @@ This is a JVM library for the [Telegram Bot API](https://core.telegram.org/bots/
 
 # Code coverage report
 ./gradlew jacocoTestReport
+
+# Publish to Maven Central (needs Sonatype + signing credentials in library/local.properties)
+./gradlew release
 ```
 
 ## Testing

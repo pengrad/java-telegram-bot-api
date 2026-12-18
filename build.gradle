@@ -18,6 +18,16 @@ nexusPublishing {
     }
 }
 
+tasks.register("release") {
+    group = "publishing"
+    description = "Publishes the library to Sonatype staging and releases it to Maven Central."
+    dependsOn "publishToSonatype", "closeAndReleaseSonatypeStagingRepository"
+}
+
+tasks.matching { it.name == "closeSonatypeStagingRepository" }.configureEach {
+    mustRunAfter "publishToSonatype"
+}
+
 subprojects {
     repositories {
         mavenCentral()
